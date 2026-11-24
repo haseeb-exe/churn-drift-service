@@ -1,0 +1,19 @@
+# Python virtual environments & cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Raw and generated data splits
+data/raw/*
+data/processed/*
+
+# Saved model binaries & generated HTML reports
+artifacts/*.joblib
+reports/*.html
+
+# Environment variables & OS files
+.env
+.DS_Store
+Thumbs.db

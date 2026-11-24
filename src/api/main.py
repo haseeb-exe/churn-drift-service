@@ -1,0 +1,86 @@
+import time
+import joblib
+import pandas as pd
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+from src.config import ARTIFACTS_DIR, DECISION_THRESHOLD
+
+MODEL_PATH = ARTIFACTS_DIR / "churn_model.joblib"
+
+app = FastAPI(
+    title="Telco Churn Prediction API",
+    description="Serves churn probability predictions using a trained LightGBM pipeline.",
+    version="0.1.0",
+)
+
+
+class CustomerFeatures(BaseModel):
+    gender: str
+    SeniorCitizen: int
+    Partner: str
+    Dependents: str
+    tenure: int
+    PhoneService: str
+    MultipleLines: str
+    InternetService: str
+    OnlineSecurity: str
+    OnlineBackup: str
+    DeviceProtection: str
+    TechSupport: str
+    StreamingTV: str
+    StreamingMovies: str
+    Contract: str
+    PaperlessBilling: str
+    PaymentMethod: str
+    MonthlyCharges: float
+    TotalCharges: float
+
+
+class PredictionResponse(BaseModel):
+    churn_probability: float
+    will_churn: bool
+    threshold_used: float
+    latency_ms: float
+
+
+def load_model():
+    if not MODEL_PATH.exists():
+        raise FileNotFoundError(
+            f"Trained model not found at {MODEL_PATH}. Run `python -m src.models.train` first."
+        )
+    return joblib.load(MODEL_PATH)
+
+
+try:
+    model = load_model()
+except FileNotFoundError:
+    model = None
+
+
+@app.get("/health")
+def health_check() -> dict[str, str]:
+    if model is None:
+        return {"status": "degraded", "detail": "Model artifact missing"}
+    return {"status": "ok"}
+
+
+@app.post("/predict", response_model=PredictionResponse)
+def predict_churn(customer: CustomerFeatures) -> PredictionResponse:
+    if model is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Model not loaded. Run `python -m src.models.train` first.",
+        )
+
+    start_time = time.perf_counter()
+    input_df = pd.DataFrame([customer.model_dump()])
+    churn_prob = float(model.predict_proba(input_df)[0, 1])
+    latency_ms = (time.perf_counter() - start_time) * 1000
+
+    return PredictionResponse(
+        churn_probability=round(churn_prob, 4),
+        will_churn=churn_prob >= DECISION_THRESHOLD,
+        threshold_used=DECISION_THRESHOLD,
+        latency_ms=round(latency_ms, 2),
+    )
