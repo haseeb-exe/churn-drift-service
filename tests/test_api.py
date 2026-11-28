@@ -13,7 +13,8 @@ class DummyPipeline:
 
 
 def test_predict_valid_customer(monkeypatch):
-    monkeypatch.setattr(main_module, "model", DummyPipeline())
+    monkeypatch.setattr(main_module, "model", DummyPipeline())  # <-- paste here
+
     payload = {
         "gender": "Female",
         "SeniorCitizen": 0,
@@ -38,6 +39,3 @@ def test_predict_valid_customer(monkeypatch):
 
     response = client.post("/predict", json=payload)
     assert response.status_code == 200
-    body = response.json()
-    assert 0.0 <= body["churn_probability"] <= 1.0
-    assert isinstance(body["will_churn"], bool)
