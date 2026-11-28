@@ -3,10 +3,21 @@ import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from pathlib import Path
+from typing import Any
 
 from src.config import ARTIFACTS_DIR, DECISION_THRESHOLD
 
-MODEL_PATH = ARTIFACTS_DIR / "churn_model.joblib"
+MODEL_PATH: Path = ARTIFACTS_DIR / "churn_model.joblib"
+
+
+def load_model(model_path: Path = MODEL_PATH) -> Any | None:
+    if not model_path.exists():
+        return None
+    return joblib.load(model_path)
+
+
+model: Any | None = load_model()
 
 app = FastAPI(
     title="Telco Churn Prediction API",
@@ -42,15 +53,6 @@ class PredictionResponse(BaseModel):
     will_churn: bool
     threshold_used: float
     latency_ms: float
-
-
-def load_model():
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"Trained model not found at {MODEL_PATH}. Run `python -m src.models.train` first."
-        )
-    return joblib.load(MODEL_PATH)
-
 
 try:
     model = load_model()
