@@ -57,6 +57,9 @@ try:
 except FileNotFoundError:
     model = None
 
+@app.get("/")
+def root() -> dict[str, str]:
+    return {"service": "Telco Churn Prediction API", "docs": "/docs", "health": "/health"}
 
 @app.get("/health")
 def health_check() -> dict[str, str]:
