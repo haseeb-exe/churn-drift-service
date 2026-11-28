@@ -1,4 +1,7 @@
 from pathlib import Path
+import joblib
+import pandas as pd
+ARTIFACT_DIR = Path(__file__).resolve().parents[2] / "artifacts"
 
 # Root directory of the project (churn-drift-service/)
 BASE_DIR = Path(__file__).resolve().parent.parent

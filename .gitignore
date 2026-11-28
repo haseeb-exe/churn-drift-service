@@ -17,3 +17,6 @@ reports/*.html
 .env
 .DS_Store
 Thumbs.db
+.env
+*.pem
+*.key

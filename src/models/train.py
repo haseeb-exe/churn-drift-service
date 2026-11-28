@@ -1,18 +1,27 @@
+from pathlib import Path
+
 import joblib
 import pandas as pd
 from lightgbm import LGBMClassifier
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
+from sklearn.metrics import (
+    average_precision_score,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from src.config import (
-    ARTIFACTS_DIR,
     DECISION_THRESHOLD,
     PROCESSED_DIR,
     RANDOM_SEED,
 )
+
+ARTIFACT_DIR = Path(__file__).resolve().parents[2] / "artifacts"
 
 
 def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
@@ -42,10 +51,12 @@ def evaluate_model(
     roc_auc = roc_auc_score(y_test, probabilities)
     pr_auc = average_precision_score(y_test, probabilities)
     f1 = f1_score(y_test, predictions)
+    precision = precision_score(y_test, predictions, zero_division=0)
+    recall = recall_score(y_test, predictions, zero_division=0)
 
     print(
-        f"[{name}] ROC-AUC: {roc_auc:.4f} | "
-        f"PR-AUC: {pr_auc:.4f} | F1 (@{threshold}): {f1:.4f}"
+        f"[{name}] ROC-AUC: {roc_auc:.4f} | PR-AUC: {pr_auc:.4f} | "
+        f"F1 (@{threshold}): {f1:.4f} | Precision: {precision:.4f} | Recall: {recall:.4f}"
     )
 
 
@@ -84,8 +95,8 @@ def train() -> None:
     lgbm_pipeline.fit(X_train, y_train)
     evaluate_model("LightGBM", lgbm_pipeline, X_test, y_test)
 
-    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
-    model_path = ARTIFACTS_DIR / "churn_model.joblib"
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+    model_path = ARTIFACT_DIR / "churn_model.joblib"
     joblib.dump(lgbm_pipeline, model_path)
     print(f"Saved trained LightGBM pipeline to {model_path}")
 
