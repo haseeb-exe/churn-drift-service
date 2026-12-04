@@ -3,6 +3,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+from lightgbm import LGBMClassifier
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -160,6 +161,49 @@ def train() -> None:
         X_test,
         y_test,
         threshold=threshold,
+    )
+
+    lightgbm_pipeline = Pipeline(
+        steps=[
+            ("preprocessor", build_preprocessor(X_train)),
+            (
+                "classifier",
+                LGBMClassifier(
+                    n_estimators=200,
+                    learning_rate=0.05,
+                    random_state=RANDOM_SEED,
+                    verbose=-1,
+                    n_jobs=1,
+                ),
+            ),
+        ]
+    )
+    lightgbm_oof_probabilities = cross_val_predict(
+        lightgbm_pipeline,
+        X_train,
+        y_train,
+        cv=cv,
+        method="predict_proba",
+        n_jobs=-1,
+    )[:, 1]
+    lightgbm_threshold, lightgbm_cv_f2 = select_f2_threshold(
+        y_train, lightgbm_oof_probabilities
+    )
+    print(
+        f"LightGBM OOF PR-AUC: "
+        f"{average_precision_score(y_train, lightgbm_oof_probabilities):.4f}"
+    )
+    print(
+        f"Selected LightGBM OOF F2 threshold: {lightgbm_threshold:.4f} "
+        f"(F2: {lightgbm_cv_f2:.4f})"
+    )
+    lightgbm_pipeline.fit(X_train, y_train)
+    evaluate_model(
+        "Tuned LightGBM",
+        lightgbm_pipeline,
+        X_test,
+        y_test,
+        threshold=lightgbm_threshold,
     )
 
     churn_model = ChurnModel(

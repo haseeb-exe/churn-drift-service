@@ -24,23 +24,27 @@ Batch path → Evidently DataDriftPreset → per-feature drift report in /report
 
 ## Results (IBM Telco Churn, 7k rows, held-out test set)
 
-| Model | ROC-AUC | PR-AUC | F1 | F2 | Precision | Recall |
-|---|---|---|---|---|---|---|
-| Logistic Regression (baseline, threshold 0.50) | 0.842 | 0.634 | 0.604 | 0.576 | 0.657 | 0.559 |
-| Tuned Logistic Regression (threshold 0.1698) | 0.842 | 0.636 | 0.597 | 0.748 | 0.447 | 0.898 |
+| Model | Threshold | ROC-AUC | PR-AUC | F1 | F2 | Precision | Recall |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Tuned Logistic Regression | 0.1698 | 0.8425 | 0.6358 | 0.5973 | 0.7477 | 0.4474 | 0.8984 |
+| Tuned LightGBM | 0.1372 | 0.8314 | 0.6319 | 0.5860 | 0.7306 | 0.4407 | 0.8743 |
 
-**Tuning:** Logistic-regression regularization (`C`, L1/L2 penalty, and class weighting)
-is selected by 5-fold stratified cross-validation using average precision. The decision
-threshold is selected from out-of-fold training predictions to maximize F2, favoring
-recall because missed churners are costly for retention. On the untouched test split,
-this raises recall from 0.559 to 0.898 while lowering precision from 0.657 to 0.447.
-The selected threshold is stored with the model and used by the API.
+Both decision thresholds were selected to maximize F2 on out-of-fold predictions from
+the same 5-fold stratified split, then evaluated on the same untouched test set. Logistic
+regression hyperparameters (`C`, L1/L2 penalty, and class weighting) were selected by
+cross-validated average precision. LightGBM used the existing 200-tree, 0.05 learning-rate
+configuration; its threshold, not its hyperparameters, was tuned.
+
+**Did LightGBM's non-linear capability beat tuned Logistic Regression? No, not on this
+split.** Logistic Regression leads by 0.0111 ROC-AUC, 0.0039 PR-AUC, 0.0171 F2, and
+0.0241 recall. The ranking-score gains are small; the F2 and recall gains are more
+relevant to the project's recall-first goal. This is evidence for this held-out split,
+not proof that logistic regression is generally superior.
 
 ## What it does well / what it fails at
-- Works: [e.g., stable predictions on in-distribution requests; drift report flags
-  shifted features]
-- Fails / limits: [e.g., cold-start customers (tenure=0); no automated retraining yet;
-  drift is surfaced but not yet wired to an alert]
+## What it does well / what it fails at
+- **Works:** Surfaces feature distribution shifts via Evidently that accuracy-only monitoring would miss. The API validates inputs strictly via Pydantic, and the LightGBM baseline is explicitly beaten by the tuned Logistic Regression on the primary business metric (F2).
+- **Fails / limits:** Cold-start customers (tenure=0) may fall into a default probability bucket due to lack of history. Drift is evaluated on-demand via batch script, not wired into live request logging, and there is no automated retraining trigger yet.
 
 ## How to run
 python -m venv .venv
