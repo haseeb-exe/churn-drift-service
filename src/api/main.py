@@ -21,7 +21,7 @@ model: Any | None = load_model()
 
 app = FastAPI(
     title="Telco Churn Prediction API",
-    description="Serves churn probability predictions using a trained LightGBM pipeline.",
+    description="Serves churn probability predictions using a tuned logistic regression pipeline.",
     version="0.1.0",
 )
 
@@ -81,11 +81,12 @@ def predict_churn(customer: CustomerFeatures) -> PredictionResponse:
     start_time = time.perf_counter()
     input_df = pd.DataFrame([customer.model_dump()])
     churn_prob = float(model.predict_proba(input_df)[0, 1])
+    threshold = float(getattr(model, "decision_threshold", DECISION_THRESHOLD))
     latency_ms = (time.perf_counter() - start_time) * 1000
 
     return PredictionResponse(
         churn_probability=round(churn_prob, 4),
-        will_churn=churn_prob >= DECISION_THRESHOLD,
-        threshold_used=DECISION_THRESHOLD,
+        will_churn=churn_prob >= threshold,
+        threshold_used=threshold,
         latency_ms=round(latency_ms, 2),
     )

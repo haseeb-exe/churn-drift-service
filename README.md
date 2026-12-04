@@ -12,11 +12,11 @@ A small SaaS or telecom team that wants a churn-scoring API and drift visibility
 standing up a full MLOps platform.
 
 ## Architecture
-POST /predict (Pydantic-validated) → LightGBM pipeline → churn probability + label
+POST /predict (Pydantic-validated) → tuned logistic regression pipeline → churn probability + label
 Batch path → Evidently DataDriftPreset → per-feature drift report in /reports
 
 - API: FastAPI, `/health` and `/predict`
-- Model: LightGBM pipeline (preprocessing + classifier), artifact saved via joblib
+- Model: tuned logistic regression pipeline (imputation, scaling, one-hot encoding), artifact saved via joblib
 - Validation: Pydantic request schema
 - Drift: Evidently `DataDriftPreset` on input features
 - Tests: Pytest (API + schema, model monkeypatched)
@@ -24,17 +24,17 @@ Batch path → Evidently DataDriftPreset → per-feature drift report in /report
 
 ## Results (IBM Telco Churn, 7k rows, held-out test set)
 
-| Model | ROC-AUC | PR-AUC | F1@0.5 | Precision | Recall |
-|---|---|---|---|---|---|
-| Logistic Regression (baseline) | 0.842 | 0.633 | 0.604 | 0.657 | 0.559 |
-| LightGBM | 0.835 | 0.644 | 0.579 | 0.644 | 0.527 |
+| Model | ROC-AUC | PR-AUC | F1 | F2 | Precision | Recall |
+|---|---|---|---|---|---|---|
+| Logistic Regression (baseline, threshold 0.50) | 0.842 | 0.634 | 0.604 | 0.576 | 0.657 | 0.559 |
+| Tuned Logistic Regression (threshold 0.1698) | 0.842 | 0.636 | 0.597 | 0.748 | 0.447 | 0.898 |
 
-**Model selection note:** On 7k rows the logistic baseline is competitive (higher
-ROC-AUC and F1 at default threshold). LightGBM was kept for native categorical/non-linear
-handling and scalability, with its decision threshold tuned via `scipy.optimize.minimize`
-to favor recall (false negatives are costlier than false positives for retention).
-Honest takeaway: for small tabular churn data, a tuned logistic regression is a strong
-baseline — the complexity of boosting isn't automatically justified.
+**Tuning:** Logistic-regression regularization (`C`, L1/L2 penalty, and class weighting)
+is selected by 5-fold stratified cross-validation using average precision. The decision
+threshold is selected from out-of-fold training predictions to maximize F2, favoring
+recall because missed churners are costly for retention. On the untouched test split,
+this raises recall from 0.559 to 0.898 while lowering precision from 0.657 to 0.447.
+The selected threshold is stored with the model and used by the API.
 
 ## What it does well / what it fails at
 - Works: [e.g., stable predictions on in-distribution requests; drift report flags

@@ -8,6 +8,8 @@ client = TestClient(app)
 
 
 class DummyPipeline:
+    decision_threshold = 0.8
+
     def predict_proba(self, df):
         return np.array([[0.25, 0.75] for _ in range(len(df))])
 
@@ -39,3 +41,5 @@ def test_predict_valid_customer(monkeypatch):
 
     response = client.post("/predict", json=payload)
     assert response.status_code == 200
+    assert response.json()["will_churn"] is False
+    assert response.json()["threshold_used"] == 0.8

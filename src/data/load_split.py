@@ -17,9 +17,8 @@ def load_and_split() -> None:
     if ID_COL in df.columns:
         df = df.drop(columns=[ID_COL])
 
-    # Coerce blank strings/whitespace in TotalCharges to NaN, then fill with median
+    # Keep missing values for the training pipeline to impute from each training fold.
     df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce")
-    df["TotalCharges"] = df["TotalCharges"].fillna(df["TotalCharges"].median())
 
     # Convert target labels ("Yes" / "No") to binary integers (1 / 0)
     y = (df[TARGET_COL].astype(str).str.strip() == "Yes").astype(int)
