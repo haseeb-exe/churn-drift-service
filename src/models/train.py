@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import joblib
 import numpy as np
 import pandas as pd
@@ -21,13 +19,12 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from src.config import (
+    ARTIFACTS_DIR,
     DECISION_THRESHOLD,
     PROCESSED_DIR,
     RANDOM_SEED,
 )
 from src.models.predictor import ChurnModel
-
-ARTIFACT_DIR = Path(__file__).resolve().parents[2] / "artifacts"
 
 
 def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
@@ -211,10 +208,11 @@ def train() -> None:
         decision_threshold=threshold,
     )
 
-    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-    model_path = ARTIFACT_DIR / "churn_model.joblib"
+    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    model_path = ARTIFACTS_DIR / "churn_model.joblib"
     joblib.dump(churn_model, model_path)
-    print(f"Saved tuned LogisticRegression pipeline to {model_path}")
+    relative_model_path = model_path.relative_to(ARTIFACTS_DIR.parent)
+    print(f"Saved tuned LogisticRegression pipeline to {relative_model_path}")
 
 
 if __name__ == "__main__":

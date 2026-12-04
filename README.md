@@ -16,7 +16,7 @@ POST /predict (Pydantic-validated) → tuned logistic regression pipeline → ch
 Batch path → Evidently DataDriftPreset → per-feature drift report in /reports
 
 - API: FastAPI, `/health` and `/predict`
-- Model: tuned logistic regression pipeline (imputation, scaling, one-hot encoding), artifact saved via joblib
+- Model: tuned logistic regression pipeline (imputation, scaling, one-hot encoding), artifact saved via joblib to `artifacts/churn_model.joblib` (the directory is created if needed)
 - Validation: Pydantic request schema
 - Drift: Evidently `DataDriftPreset` on input features
 - Tests: Pytest (API + schema, model monkeypatched)
